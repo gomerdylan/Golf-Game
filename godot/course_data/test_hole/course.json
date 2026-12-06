@@ -7,10 +7,10 @@
     "physics_z_up": "godot_+y"
   },
   "x0_m": 0.0,
-  "y0_m": -60.0,
+  "y0_m": -90.0,
   "spacing_m": 0.5,
   "nx": 841,
-  "ny": 241,
+  "ny": 361,
   "surfaces": [
     {
       "id": 0,

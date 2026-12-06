@@ -3,12 +3,16 @@ extends SceneTree
 ## One-shot conversion from Python's compact course export to Terrain3D regions.
 ## Run from godot/: godot --headless --path . --script res://tools/build_test_hole.gd
 
-const COURSE_IDS := ["test_hole", "water_carry"]
 const REGION_SIZE := 256
 
 
 func _initialize() -> void:
-	for course_id: String in COURSE_IDS:
+	var course_ids = JSON.parse_string(FileAccess.get_file_as_string("res://course_data/campaign.json"))
+	if not course_ids is Array:
+		push_error("Missing campaign export. Run export_godot_course.py first.")
+		quit(1)
+		return
+	for course_id: String in course_ids:
 		var succeeded := await _build_course(course_id)
 		if not succeeded:
 			quit(1)

@@ -228,7 +228,7 @@ class Club:
     launch_deg: float      # vertical launch angle
     spin_rpm: float        # total spin
     # 1-sd dispersion
-    sd_speed_frac: float = 0.015
+    sd_speed_frac: float = 0.025
     sd_launch_deg: float = 1.0
     sd_spin_frac: float = 0.08
     sd_start_deg: float = 1.5   # horizontal start direction (push/pull)
@@ -326,6 +326,8 @@ class MishitModifier:
     spin_multiplier: float = 1.0
     start_direction_offset_deg: float = 0.0
     spin_axis_offset_deg: float = 0.0
+    start_direction_sigma_deg: float = 0.0
+    minimum_launch_deg: float = 0.25
 
 
 # Club-specific failure modes. Outcomes are initially uniform within each club
@@ -336,19 +338,20 @@ class MishitModifier:
 MISHIT_TABLES = {
     "Driver": (
         (0.25, MishitModifier("slice", "Sliced", 0.94, spin_multiplier=1.30,
-                              start_direction_offset_deg=-4.0,
+                              start_direction_sigma_deg=4.0,
                               spin_axis_offset_deg=28.0)),
         (0.25, MishitModifier("hook", "Hooked", 0.95, spin_multiplier=1.20,
                               start_direction_offset_deg=4.0,
                               spin_axis_offset_deg=-28.0)),
-        (0.25, MishitModifier("top", "Topped", 0.62, 0.08,
-                              spin_multiplier=0.20)),
+        (0.25, MishitModifier("top", "Topped", 0.42, 0.0, -12.0,
+                              spin_multiplier=0.55, spin_axis_offset_deg=180.0,
+                              minimum_launch_deg=-89.0)),
         (0.25, MishitModifier("popup", "Popped Up", 0.55, 1.65, 8.0,
                               spin_multiplier=1.35)),
     ),
     "3-wood": (
         (0.25, MishitModifier("slice", "Sliced", 0.94, spin_multiplier=1.30,
-                              start_direction_offset_deg=-4.0,
+                              start_direction_sigma_deg=4.0,
                               spin_axis_offset_deg=26.0)),
         (0.25, MishitModifier("hook", "Hooked", 0.95, spin_multiplier=1.20,
                               start_direction_offset_deg=4.0,
@@ -360,7 +363,7 @@ MISHIT_TABLES = {
     ),
     "5-iron": (
         (0.20, MishitModifier("slice", "Sliced", 0.95, spin_multiplier=1.25,
-                              start_direction_offset_deg=-3.0,
+                              start_direction_sigma_deg=3.0,
                               spin_axis_offset_deg=22.0)),
         (0.20, MishitModifier("hook", "Hooked", 0.96, spin_multiplier=1.15,
                               start_direction_offset_deg=3.0,
@@ -376,7 +379,7 @@ MISHIT_TABLES = {
     ),
     "7-iron": (
         (0.20, MishitModifier("slice", "Sliced", 0.95, spin_multiplier=1.25,
-                              start_direction_offset_deg=-3.0,
+                              start_direction_sigma_deg=3.0,
                               spin_axis_offset_deg=21.0)),
         (0.20, MishitModifier("hook", "Hooked", 0.96, spin_multiplier=1.15,
                               start_direction_offset_deg=3.0,
@@ -550,7 +553,7 @@ def launch_vectors_from_parameters(params: dict, aim_deg: float):
 
 
 def apply_mishit_to_launch(params: dict, aim_deg: float,
-                           mishit: MishitModifier):
+                           mishit: MishitModifier, rng: np.random.Generator):
     """Apply one discrete failure transform after the intended launch draw."""
     transformed = {
         key: np.asarray(value, dtype=float).copy()
@@ -563,9 +566,15 @@ def apply_mishit_to_launch(params: dict, aim_deg: float,
     )
     transformed["spin"] *= mishit.spin_multiplier
     transformed["start"] += mishit.start_direction_offset_deg
+    if mishit.start_direction_sigma_deg > 0.0:
+        transformed["start"] += rng.normal(
+            0.0, mishit.start_direction_sigma_deg, size=transformed["start"].shape
+        )
     transformed["axis"] += mishit.spin_axis_offset_deg
     transformed["speed"] = np.maximum(transformed["speed"], 0.1)
-    transformed["launch"] = np.clip(transformed["launch"], 0.25, 89.0)
+    transformed["launch"] = np.clip(
+        transformed["launch"], mishit.minimum_launch_deg, 89.0
+    )
     transformed["spin"] = np.maximum(transformed["spin"], 0.0)
     velocity, angular_velocity = launch_vectors_from_parameters(
         transformed, aim_deg

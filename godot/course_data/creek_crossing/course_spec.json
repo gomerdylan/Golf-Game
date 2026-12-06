@@ -1,0 +1,202 @@
+{
+  "name": "creek_crossing",
+  "bounds": {
+    "x_min": 0.0,
+    "x_max": 490,
+    "y_min": -100,
+    "y_max": 100
+  },
+  "terrain": {
+    "rise_per_m": 0.004,
+    "hill_amplitude_m": 1.8,
+    "hill_x_period_m": 160.0,
+    "hill_y_period_m": 110.0,
+    "ridge_flat_half_width_m": 0.0,
+    "ridge_shoulder_width_m": 12.0
+  },
+  "tee_xy_m": [
+    5.0,
+    0.0
+  ],
+  "cup_xy_m": [
+    454,
+    -14
+  ],
+  "fairways": [
+    {
+      "centerline_xy_m": [
+        [
+          12,
+          0
+        ],
+        [
+          200,
+          6
+        ],
+        [
+          320,
+          -12
+        ],
+        [
+          440,
+          -14
+        ]
+      ],
+      "half_width_m": 22,
+      "x_start_m": 12,
+      "x_end_m": 440
+    }
+  ],
+  "greens": [
+    {
+      "center_xy_m": [
+        454,
+        -14
+      ],
+      "radii_xy_m": [
+        19,
+        14
+      ],
+      "transition_width_m": 8.0,
+      "grade_x": 0.02,
+      "ridge_height_m": 0.25,
+      "ridge_width_m": 3.0
+    }
+  ],
+  "ellipses": [
+    {
+      "surface": "bunker",
+      "center_xy_m": [
+        420,
+        -37
+      ],
+      "radii_xy_m": [
+        14,
+        9
+      ]
+    }
+  ],
+  "rectangles": [
+    {
+      "surface": "tee",
+      "x_range_m": [
+        0,
+        12
+      ],
+      "y_range_m": [
+        -6,
+        6
+      ]
+    },
+    {
+      "surface": "water",
+      "x_range_m": [
+        205,
+        222
+      ],
+      "y_range_m": [
+        -101,
+        -79
+      ]
+    },
+    {
+      "surface": "water",
+      "x_range_m": [
+        212,
+        230
+      ],
+      "y_range_m": [
+        -81,
+        -59
+      ]
+    },
+    {
+      "surface": "water",
+      "x_range_m": [
+        219,
+        238
+      ],
+      "y_range_m": [
+        -61,
+        -39
+      ]
+    },
+    {
+      "surface": "water",
+      "x_range_m": [
+        226,
+        247
+      ],
+      "y_range_m": [
+        -41,
+        -19
+      ]
+    },
+    {
+      "surface": "water",
+      "x_range_m": [
+        233,
+        256
+      ],
+      "y_range_m": [
+        -21,
+        1
+      ]
+    },
+    {
+      "surface": "water",
+      "x_range_m": [
+        240,
+        265
+      ],
+      "y_range_m": [
+        -1,
+        21
+      ]
+    },
+    {
+      "surface": "water",
+      "x_range_m": [
+        247,
+        274
+      ],
+      "y_range_m": [
+        19,
+        41
+      ]
+    },
+    {
+      "surface": "water",
+      "x_range_m": [
+        254,
+        283
+      ],
+      "y_range_m": [
+        39,
+        61
+      ]
+    },
+    {
+      "surface": "water",
+      "x_range_m": [
+        261,
+        292
+      ],
+      "y_range_m": [
+        59,
+        81
+      ]
+    },
+    {
+      "surface": "water",
+      "x_range_m": [
+        268,
+        301
+      ],
+      "y_range_m": [
+        79,
+        101
+      ]
+    }
+  ]
+}

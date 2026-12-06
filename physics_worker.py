@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import sys
 import numpy as np
+from course_spec import campaign_course_specs
 
 from golf_sim import (
     CLUBS,
@@ -21,8 +22,7 @@ from golf_sim import (
     landing_density,
     launch_conditions,
     lie_launch_modifier,
-    make_test_hole,
-    make_water_carry_hole,
+    compile_course,
     mishit_for_key,
     shot_statistics,
     simulate,
@@ -30,10 +30,8 @@ from golf_sim import (
 
 
 PROTOCOL_VERSION = 1
-COURSES = {
-    "test_hole": make_test_hole(dx=0.5),
-    "water_carry": make_water_carry_hole(dx=0.5),
-}
+COURSE_SPECS = {spec.name: spec for spec in campaign_course_specs()}
+COURSES = {}
 DEFAULT_START_XY = np.array([5.0, 0.0])
 PREVIEW_PATH_COUNT = 12
 _preview_cache: dict[str, dict] = {}
@@ -42,8 +40,10 @@ _preview_cache: dict[str, dict] = {}
 def _settings(request: dict):
     settings = request.get("settings", {})
     course_id = settings.get("course_id", "test_hole")
-    if course_id not in COURSES:
+    if course_id not in COURSE_SPECS:
         raise ValueError(f"unknown course_id: {course_id}")
+    if course_id not in COURSES:
+        COURSES[course_id] = compile_course(COURSE_SPECS[course_id], dx=0.5)
     course = COURSES[course_id]
     club = CLUBS[settings.get("club", "driver")]
     shot_type = settings.get("shot_type", "stock")
@@ -200,7 +200,7 @@ def shoot(request: dict) -> dict:
         mishit = draw_mishit(club, mishit_rng)
     if mishit is not None:
         v0, w0, launch = apply_mishit_to_launch(
-            launch, aim_deg, mishit
+            launch, aim_deg, mishit, mishit_rng
         )
     sample_dt_s = 0.02
     result = simulate(

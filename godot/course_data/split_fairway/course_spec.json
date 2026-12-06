@@ -1,0 +1,156 @@
+{
+  "name": "split_fairway",
+  "bounds": {
+    "x_min": 0.0,
+    "x_max": 660,
+    "y_min": -125,
+    "y_max": 125
+  },
+  "terrain": {
+    "rise_per_m": 0.004,
+    "hill_amplitude_m": 2.8,
+    "hill_x_period_m": 160.0,
+    "hill_y_period_m": 110.0,
+    "ridge_flat_half_width_m": 0.0,
+    "ridge_shoulder_width_m": 12.0
+  },
+  "tee_xy_m": [
+    5.0,
+    0.0
+  ],
+  "cup_xy_m": [
+    618,
+    -30
+  ],
+  "fairways": [
+    {
+      "centerline_xy_m": [
+        [
+          12,
+          0
+        ],
+        [
+          170,
+          0
+        ]
+      ],
+      "half_width_m": 20,
+      "x_start_m": 12,
+      "x_end_m": 170
+    },
+    {
+      "centerline_xy_m": [
+        [
+          150,
+          0
+        ],
+        [
+          260,
+          54
+        ],
+        [
+          420,
+          67
+        ],
+        [
+          530,
+          34
+        ],
+        [
+          600,
+          -20
+        ]
+      ],
+      "half_width_m": 20,
+      "x_start_m": 150,
+      "x_end_m": 600
+    },
+    {
+      "centerline_xy_m": [
+        [
+          155,
+          -3
+        ],
+        [
+          290,
+          -40
+        ],
+        [
+          470,
+          -48
+        ],
+        [
+          606,
+          -30
+        ]
+      ],
+      "half_width_m": 13,
+      "x_start_m": 155,
+      "x_end_m": 606
+    }
+  ],
+  "greens": [
+    {
+      "center_xy_m": [
+        618,
+        -30
+      ],
+      "radii_xy_m": [
+        17,
+        12
+      ],
+      "transition_width_m": 8.0,
+      "grade_x": 0.02,
+      "ridge_height_m": 0.25,
+      "ridge_width_m": 3.0
+    }
+  ],
+  "ellipses": [
+    {
+      "surface": "water",
+      "center_xy_m": [
+        253,
+        -30
+      ],
+      "radii_xy_m": [
+        32,
+        28
+      ]
+    },
+    {
+      "surface": "bunker",
+      "center_xy_m": [
+        367,
+        -22
+      ],
+      "radii_xy_m": [
+        29,
+        13
+      ]
+    },
+    {
+      "surface": "bunker",
+      "center_xy_m": [
+        588,
+        5
+      ],
+      "radii_xy_m": [
+        15,
+        10
+      ]
+    }
+  ],
+  "rectangles": [
+    {
+      "surface": "tee",
+      "x_range_m": [
+        0,
+        12
+      ],
+      "y_range_m": [
+        -6,
+        6
+      ]
+    }
+  ]
+}

@@ -42,7 +42,7 @@ paths. Mode differences are permissions and player state:
 
 - Sandbox exposes every current club and shot-power notch plus course, perk,
   forced mis-hit, and ball-placement debugging.
-- Campaign initially exposes the 7-iron, Chip 0-40%, and Stock 100%, and hides
+- Campaign initially exposes the 5-iron, Chip 0-40%, and Stock 100%, and hides
   those debug controls.
 - `RunState` owns stats, mis-hit chance, club and shot unlocks, collected
   upgrades, hole index, and total run score across scene changes.
@@ -58,9 +58,9 @@ from leaking into the simulator.
 `UpgradeDefinition` is the data boundary for campaign rewards. `RunState`
 maintains the catalog and stack counts, draws three eligible definitions, and
 applies the selected effect. `main.gd` owns only the reward presentation and
-the transition back into play. In the current vertical slice, green completion
-opens the draft and selection restarts the Test Hole; later course progression
-can replace that final transition without changing upgrade semantics.
+the transition back into play. Campaign repeats the exported order twice.
+Green completion on holes 1–17 awards a draft, with a front-nine scorecard
+before the draft on Hole 9. Completing Hole 18 opens the final scorecard.
 
 The actual-shot response carries `speeds_mps` and `spin_rpm` arrays aligned
 with `positions_xyz_m` and `phases`. They are recorded during the same Python
@@ -131,8 +131,8 @@ Responses carry request IDs. If an old request finishes after a newer one,
 Godot does not display it but may cache it for a later revisit.
 
 The collapsible perk panel exposes three real modifier settings: Power uses
-`speed_multiplier = 1.1`, Consistency uses `dispersion_multiplier = 0.8`, and
-Spin uses `spin_multiplier = 1.5`. Perk state is included in the ordinary
+`speed_multiplier = 1.1`, Consistency compounds `0.8` per stack, and
+Spin uses `spin_multiplier = 1.2`. Perk state is included in the ordinary
 settings dictionary, so preview caching and actual shots require no separate
 item protocol.
 

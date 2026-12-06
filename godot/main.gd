@@ -3,10 +3,11 @@ extends Node3D
 const METERS_TO_YARDS := 1.0936133
 const YARDS_TO_METERS := 1.0 / METERS_TO_YARDS
 const VISUAL_BALL_RADIUS_M := 0.021335
-const COURSE_CONFIGS := {
-	"test_hole": {"display_name": "Test Hole", "tee_xy_m": Vector2(5.0, 0.0), "cup_xy_m": Vector2(385.0, -5.0), "bounds": Rect2(0.0, -60.0, 420.0, 120.0), "length_m": 420.0},
-	"water_carry": {"display_name": "Water Carry", "tee_xy_m": Vector2(5.0, 0.0), "cup_xy_m": Vector2(650.0, 70.0), "bounds": Rect2(0.0, -120.0, 700.0, 240.0), "length_m": 650.0},
-}
+var course_configs := {}
+var course_ids: Array[String] = []
+var round_course_ids: Array[String] = []
+var at_the_turn := false
+var course_terrains := {}
 const STATUS_AT_REST := 0
 const STATUS_IN_WATER := 1
 const STATUS_OUT_OF_BOUNDS := 2
@@ -30,7 +31,6 @@ const CHIP_UNLOCK_MAX_PERCENT := 40
 const SMOOTH_POWER_PERCENT := 80
 const STOCK_POWER_PERCENT := 100
 const FULL_POWER_PERCENT := 120
-const BASE_MISHIT_CHANCE := 0.10
 const MISHIT_DEBUG_OPTIONS := {
 	"driver": [["slice", "Sliced"], ["hook", "Hooked"], ["top", "Topped"], ["popup", "Popped Up"]],
 	"3wood": [["slice", "Sliced"], ["hook", "Hooked"], ["top", "Topped"], ["chunk", "Chunked"]],
@@ -112,8 +112,6 @@ const FOG_FILE := "res://course_data/test_hole/probability_fog.json"
 @onready var preview_trajectories: MeshInstance3D = $PreviewTrajectories
 @onready var aim_line: MeshInstance3D = $AimLine
 @onready var course_terrain: Terrain3D = $CourseTerrain
-@onready var test_hole_terrain: Terrain3D = $CourseTerrain
-var water_carry_terrain: Terrain3D
 @onready var terrain_grid: MeshInstance3D = $TerrainGrid
 @onready var probability_fog: MeshInstance3D = $ProbabilityFog
 @onready var probability_volume: FogVolume = $ProbabilityVolume
@@ -130,13 +128,11 @@ var water_carry_terrain: Terrain3D
 @onready var tactical_view_button: Button = $Overlay/TacticalViewButton
 @onready var flyover_button: Button = $Overlay/FlyoverButton
 @onready var reset_hole_button: Button = $Overlay/ResetHoleButton
-@onready var test_hole_button: Button = $Overlay/TestHoleButton
-@onready var water_carry_button: Button = $Overlay/WaterCarryButton
+@onready var course_selector: OptionButton = $Overlay/CourseSelector
 @onready var place_ball_button: Button = $Overlay/PlaceBallButton
 @onready var phase_label: Label = $Overlay/PhaseLabel
 @onready var outcome_label: Label = $Overlay/OutcomePanel/OutcomeLabel
 @onready var stroke_label: Label = $Overlay/StrokeLabel
-@onready var perks_menu_button: Button = $Overlay/PerksMenuButton
 @onready var perks_panel: Panel = $Overlay/PerksPanel
 @onready var power_perk: Button = $Overlay/PerksPanel/PowerPerk
 @onready var consistency_perk: Button = $Overlay/PerksPanel/ConsistencyPerk
@@ -165,6 +161,7 @@ var fog_footprint_density_multiplier := 1.0
 var mishit_announcement_tween: Tween
 var mishit_debug_group: ButtonGroup
 var mishit_debug_mode := "random"
+var sandbox_stacks := {"power": 0, "control": 0, "spin": 0}
 var was_pre_shot := true
 var post_shot_camera_transition_started := false
 var post_shot_camera_start_position := Vector3.ZERO
@@ -219,14 +216,51 @@ var telemetry_label: Label
 var scorecard_button: Button
 var scorecard_panel: Panel
 var scorecard_text: RichTextLabel
+var scorecard_close: Button
 
 
 func _enter_tree() -> void:
 	# Detach the inactive course before its Terrain3D node enters the tree.
 	# Waiting until _ready() is too late: Terrain3D has already created native
 	# render meshes which can survive ordinary visibility/removal operations.
-	water_carry_terrain = get_node("WaterCarryTerrain") as Terrain3D
-	remove_child(water_carry_terrain)
+	var template: Terrain3D = $CourseTerrain
+	for id: String in JSON.parse_string(FileAccess.get_file_as_string("res://course_data/campaign.json")):
+		course_ids.append(id)
+		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+			"res://course_data/%s/course.json" % id
+		))
+		var spacing: float = data["spacing_m"]
+		var tee := Vector2(data["tee_m"][0], data["tee_m"][1])
+		var cup := Vector2(data["cup_m"][0], data["cup_m"][1])
+		course_configs[id] = {
+			"display_name": id.capitalize(),
+			"tee_xy_m": tee,
+			"cup_xy_m": cup,
+			"bounds": Rect2(data["x0_m"], data["y0_m"],
+				(data["nx"] - 1) * spacing, (data["ny"] - 1) * spacing),
+			"length_m": tee.distance_to(cup),
+		}
+		if id == "test_hole":
+			course_terrains[id] = template
+		else:
+			var terrain := Terrain3D.new()
+			terrain.data_directory = "res://terrain_data/%s" % id
+			terrain.material = template.material
+			terrain.assets = template.assets
+			terrain.vertex_spacing = spacing
+			terrain.show_colormap = true
+			terrain.show_checkered = template.show_checkered
+			terrain.free_editor_textures = false
+			terrain.displacement_sharpness = template.displacement_sharpness
+			course_terrains[id] = terrain
+	round_course_ids.append_array(course_ids)
+	round_course_ids.append_array(course_ids)
+
+
+func _exit_tree() -> void:
+	for terrain: Terrain3D in course_terrains.values():
+		if terrain.get_parent() == null:
+			terrain.free()
 
 
 func _ready() -> void:
@@ -253,21 +287,23 @@ func _ready() -> void:
 	tactical_view_button.pressed.connect(_on_tactical_view_pressed)
 	flyover_button.pressed.connect(_on_flyover_pressed)
 	reset_hole_button.pressed.connect(_on_reset_hole_pressed)
-	test_hole_button.pressed.connect(_on_course_button_pressed.bind("test_hole"))
-	water_carry_button.pressed.connect(_on_course_button_pressed.bind("water_carry"))
+	for id: String in course_ids:
+		course_selector.add_item("%d. %s" % [course_selector.item_count + 1, course_configs[id]["display_name"]])
+	course_selector.item_selected.connect(_on_course_selected)
+	_update_score_label()
 	place_ball_button.pressed.connect(_on_place_ball_pressed)
-	perks_menu_button.pressed.connect(_on_perks_menu_pressed)
 	mishit_debug_button.pressed.connect(_on_mishit_debug_button_pressed)
-	power_perk.toggled.connect(_on_perk_toggled.bind(power_perk))
-	consistency_perk.toggled.connect(_on_perk_toggled.bind(consistency_perk))
-	spin_perk.toggled.connect(_on_perk_toggled.bind(spin_perk))
+	_configure_sandbox_perk(power_perk, "power")
+	_configure_sandbox_perk(consistency_perk, "control")
+	_configure_sandbox_perk(spin_perk, "spin")
 	drop_button.pressed.connect(_on_water_drop_pressed)
 	replay_button.pressed.connect(_on_water_replay_pressed)
 	shoot_button.disabled = true
 	flyover_button.disabled = true
-	_update_perk_button(power_perk)
-	_update_perk_button(consistency_perk)
-	_update_perk_button(spin_perk)
+	_update_sandbox_perk_buttons()
+	if RunState.is_campaign():
+		_switch_course(round_course_ids[RunState.current_hole - 1])
+	course_selector.select(course_ids.find(current_course_id))
 	physics_client.start()
 
 
@@ -290,13 +326,11 @@ func _configure_club_selector() -> void:
 
 func _configure_game_mode() -> void:
 	var sandbox := not RunState.is_campaign()
-	perks_menu_button.visible = sandbox
 	perks_panel.visible = false
 	mishit_debug_button.visible = sandbox
 	mishit_debug_panel.visible = false
 	place_ball_button.visible = sandbox
-	test_hole_button.visible = sandbox
-	water_carry_button.visible = sandbox
+	course_selector.visible = sandbox
 	if RunState.is_campaign():
 		mishit_debug_mode = "random"
 
@@ -329,7 +363,6 @@ func _create_character_ui() -> void:
 	character_button.size = Vector2(155.0, 35.0)
 	character_button.pressed.connect(_toggle_character_screen)
 	$Overlay.add_child(character_button)
-	character_button.visible = RunState.is_campaign()
 
 	character_panel = Panel.new()
 	character_panel.name = "CharacterPanel"
@@ -361,6 +394,10 @@ func _create_character_ui() -> void:
 	close_button.text = "CLOSE"
 	close_button.pressed.connect(_toggle_character_screen)
 	character_panel.add_child(close_button)
+	if not RunState.is_campaign():
+		perks_panel.reparent(character_panel, false)
+		perks_panel.position = Vector2(118.0, 280.0)
+		perks_panel.show()
 	_refresh_character_screen()
 
 	scorecard_panel = Panel.new()
@@ -386,11 +423,11 @@ func _create_character_ui() -> void:
 	scorecard_text.add_theme_font_size_override("normal_font_size", 20)
 	scorecard_panel.add_child(scorecard_text)
 
-	var scorecard_close := Button.new()
+	scorecard_close = Button.new()
 	scorecard_close.position = Vector2(260.0, 500.0)
 	scorecard_close.size = Vector2(200.0, 44.0)
 	scorecard_close.text = "CLOSE"
-	scorecard_close.pressed.connect(_toggle_scorecard)
+	scorecard_close.pressed.connect(_on_scorecard_action)
 	scorecard_panel.add_child(scorecard_close)
 	_refresh_scorecard()
 
@@ -466,16 +503,31 @@ func _show_upgrade_draft() -> void:
 		card.custom_minimum_size = Vector2(350.0, 300.0)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.text = "%s\n\n%s" % [upgrade.title, upgrade.description]
+		if upgrade.effect_type == "stat":
+			card.text = "%s\n\n%s → %s" % [
+				upgrade.title,
+				_stat_display(upgrade.effect_key, RunState.stat_multiplier(upgrade.effect_key)),
+				_stat_display(upgrade.effect_key, RunState.stat_multiplier(upgrade.effect_key, int(upgrade.amount))),
+			]
+		if upgrade.effect_type == "mishit":
+			card.text = "%s\n\n%.1f%% → %.1f%%" % [
+				upgrade.title, (1.0 - RunState.mishit_chance) * 100.0,
+				(1.0 - RunState.mishit_chance_after_upgrade()) * 100.0,
+			]
 		card.add_theme_font_size_override("font_size", 20)
 		card.pressed.connect(_on_upgrade_selected.bind(upgrade))
 		upgrade_cards.add_child(card)
 	upgrade_overlay.visible = true
+	reset_hole_button.disabled = true
 
 
 func _on_upgrade_selected(upgrade) -> void:
+	if not upgrade_overlay.visible:
+		return
 	RunState.apply_upgrade(upgrade)
 	RunState.current_hole += 1
 	upgrade_overlay.visible = false
+	reset_hole_button.disabled = false
 	_refresh_character_screen()
 	_refresh_scorecard()
 	_configure_club_selector()
@@ -485,20 +537,23 @@ func _on_upgrade_selected(upgrade) -> void:
 		_is_shot_unlocked("full")
 	)
 	_update_mishit_chance_label()
-	_on_reset_hole_pressed()
+	_switch_course(round_course_ids[RunState.current_hole - 1])
 
 
 func _toggle_character_screen() -> void:
-	if not RunState.is_campaign():
+	if at_the_turn:
 		return
 	character_panel.visible = not character_panel.visible
 	if character_panel.visible:
 		scorecard_panel.visible = false
+		orbit_dragging = false
+		pan_dragging = false
+		aim_dragging = false
 		_refresh_character_screen()
 
 
 func _toggle_scorecard() -> void:
-	if not RunState.is_campaign():
+	if not RunState.is_campaign() or at_the_turn:
 		return
 	scorecard_panel.visible = not scorecard_panel.visible
 	if scorecard_panel.visible:
@@ -506,22 +561,76 @@ func _toggle_scorecard() -> void:
 		_refresh_scorecard()
 
 
+func _on_scorecard_action() -> void:
+	if at_the_turn:
+		at_the_turn = false
+		scorecard_panel.hide()
+		_show_upgrade_draft()
+	else:
+		_toggle_scorecard()
+
+
 func _refresh_scorecard() -> void:
 	if scorecard_text == null:
 		return
-	var lines := PackedStringArray(["[b]HOLE        SCORE[/b]"])
-	if RunState.hole_scores.is_empty():
-		lines.append("No completed holes yet")
+	scorecard_close.text = "CONTINUE" if at_the_turn else "CLOSE"
+	var nine_size := course_ids.size()
+	var lines := PackedStringArray(["[table=2]"])
+	lines.append(_scorecard_nine_column("Front Nine", 0, nine_size))
+	if at_the_turn:
+		lines[0] = "[table=1]"
 	else:
-		for index: int in range(RunState.hole_scores.size()):
-			lines.append("%2d             %d" % [index + 1, RunState.hole_scores[index]])
-	lines.append("\n[b]CURRENT HOLE[/b]     %d" % RunState.current_hole)
-	lines.append("[b]RUN TOTAL[/b]        %d" % RunState.total_score)
+		lines.append(_scorecard_nine_column("Back Nine", nine_size, nine_size))
+	lines.append("[/table]")
+	if RunState.hole_scores.size() == round_course_ids.size():
+		lines.append("\n[b]CAMPAIGN COMPLETE[/b]")
+	elif not at_the_turn:
+		lines.append("\n[b]CURRENT HOLE[/b]     %d" % RunState.current_hole)
+	lines.append("[b]%s[/b]        %d" % [
+		"FRONT NINE TOTAL" if at_the_turn else "RUN TOTAL", RunState.total_score
+	])
 	scorecard_text.text = "\n".join(lines)
+
+
+func _scorecard_nine_column(title: String, start: int, count: int) -> String:
+	var rows := PackedStringArray(["[cell expand=1][b]%s[/b]" % title])
+	var subtotal := 0
+	for index in range(start, start + count):
+		var score_text := "—"
+		if index < RunState.hole_scores.size():
+			var score: int = RunState.hole_scores[index]
+			subtotal += score
+			score_text = str(score)
+		rows.append("Hole %d     %s" % [index + 1, score_text])
+	var subtotal_text := str(subtotal) if RunState.hole_scores.size() > start else "—"
+	rows.append("[b]Subtotal     %s[/b][/cell]" % subtotal_text)
+	return "\n".join(rows)
+
+
+func _stat_display(stat: String, multiplier: float) -> String:
+	match stat:
+		"power":
+			return "%+d%% launch speed" % roundi((multiplier - 1.0) * 100.0)
+		"control":
+			return ("%.1f" % (multiplier * 100.0)).trim_suffix(".0") + "% spread"
+		"spin":
+			return "%+d%% spin" % roundi((multiplier - 1.0) * 100.0)
+	return ""
 
 
 func _refresh_character_screen() -> void:
 	if character_text == null:
+		return
+	if not RunState.is_campaign():
+		var modifiers := _sandbox_modifiers()
+		character_text.text = (
+			"[b]SANDBOX STATS[/b]\n"
+			+ "Power: %s\n" % _stat_display("power", modifiers["speed_multiplier"])
+			+ "Control: %s\n" % _stat_display("control", modifiers["dispersion_multiplier"])
+			+ "Spin: %s\n" % _stat_display("spin", modifiers["spin_multiplier"])
+			+ "Clean Hit Chance: %s\n" % _sandbox_clean_hit_text()
+			+ "\nAll Sandbox clubs and shot options are available."
+		)
 		return
 	var club_names: Array[String] = []
 	for club_key: String in RunState.unlocked_clubs:
@@ -534,10 +643,10 @@ func _refresh_character_screen() -> void:
 		upgrades = "\n".join(RunState.collected_upgrades)
 	character_text.text = (
 		"[b]STATS[/b]\n"
-		+ "Power       %d    %s\n" % [RunState.stats["power"], RunState.stat_effect_text("power")]
-		+ "Control     %d    %s\n" % [RunState.stats["control"], RunState.stat_effect_text("control")]
-		+ "Spin        %d    %s\n" % [RunState.stats["spin"], RunState.stat_effect_text("spin")]
-		+ "Mis-hit chance     %.0f%%\n\n" % (RunState.mishit_chance * 100.0)
+		+ "Power: %s\n" % _stat_display("power", RunState.stat_multiplier("power"))
+		+ "Control: %s\n" % _stat_display("control", RunState.stat_multiplier("control"))
+		+ "Spin: %s\n" % _stat_display("spin", RunState.stat_multiplier("spin"))
+		+ "Clean Hit Chance: %.1f%%\n\n" % ((1.0 - RunState.mishit_chance) * 100.0)
 		+ "[b]CLUBS[/b]\n%s\n\n" % ", ".join(club_names)
 		+ "[b]SHOT OPTIONS[/b]\n%s\n\n" % ", ".join(shot_names)
 		+ "[b]COLLECTED UPGRADES[/b]\n%s" % upgrades
@@ -553,9 +662,6 @@ func _on_club_changed(_index: int) -> void:
 
 func _on_mishit_debug_button_pressed() -> void:
 	mishit_debug_panel.visible = not mishit_debug_panel.visible
-	if mishit_debug_panel.visible:
-		perks_panel.visible = false
-		perks_menu_button.text = "PERKS  ▸"
 	mishit_debug_button.text = (
 		"MIS-HIT DEBUG  ▾" if mishit_debug_panel.visible else "MIS-HIT DEBUG  ▸"
 	)
@@ -573,7 +679,10 @@ func _configure_mishit_debug_options() -> void:
 	for child: Node in mishit_debug_options.get_children():
 		child.queue_free()
 	mishit_debug_group = ButtonGroup.new()
-	var options: Array = [["random", "Random (10%)"], ["clean", "No mis-hit"]]
+	var options: Array = [
+		["random", "Random (%.0f%%)" % (RunState.BASE_MISHIT_CHANCE * 100.0)],
+		["clean", "No mis-hit"],
+	]
 	options.append_array(club_options)
 	for option: Array in options:
 		var mode := str(option[0])
@@ -597,11 +706,11 @@ func _on_mishit_debug_option_toggled(
 
 func _update_mishit_chance_label(forced_display_name := "") -> void:
 	if RunState.is_campaign():
-		mishit_chance_label.text = "Mis-hit chance: %.0f%%" % (RunState.mishit_chance * 100.0)
+		mishit_chance_label.text = "Mis-hit chance: %.1f%%" % (RunState.mishit_chance * 100.0)
 		return
 	match mishit_debug_mode:
 		"random":
-			mishit_chance_label.text = "Mis-hit chance: 10%"
+			mishit_chance_label.text = "Mis-hit chance: %.0f%%" % (RunState.BASE_MISHIT_CHANCE * 100.0)
 		"clean":
 			mishit_chance_label.text = "Mis-hit chance: 0% (debug)"
 		_:
@@ -710,27 +819,40 @@ func _update_shot_power_label(power_percent: int) -> void:
 			shot_power_label.text = "Chip shot · %d%%" % power_percent
 
 
-func _on_perks_menu_pressed() -> void:
-	perks_panel.visible = not perks_panel.visible
-	if perks_panel.visible:
-		mishit_debug_panel.visible = false
-		mishit_debug_button.text = "MIS-HIT DEBUG  ▸"
-	perks_menu_button.text = "PERKS  ▾" if perks_panel.visible else "PERKS  ▸"
+func _configure_sandbox_perk(button: Button, stat: String) -> void:
+	button.toggle_mode = false
+	button.tooltip_text = "Left-click to add a stack. Right-click to remove one."
+	button.pressed.connect(_change_sandbox_stack.bind(stat, 1))
+	button.gui_input.connect(_on_sandbox_perk_input.bind(button, stat))
 
 
-func _on_perk_toggled(_active: bool, button: Button) -> void:
-	_update_perk_button(button)
-	# Modifiers are part of the settings and cache key, so toggling a perk uses
-	# the same deterministic preview cases with new physics.
+func _on_sandbox_perk_input(event: InputEvent, button: Button, stat: String) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		button.accept_event()
+		if event.pressed and not button.disabled:
+			_change_sandbox_stack(stat, -1)
+
+
+func _change_sandbox_stack(stat: String, step: int) -> void:
+	var next := clampi(int(sandbox_stacks[stat]) + step, -5, 5)
+	if next == sandbox_stacks[stat]:
+		return
+	sandbox_stacks[stat] = next
+	_update_sandbox_perk_buttons()
+	_refresh_character_screen()
 	_on_aim_changed(aim_deg)
 
 
-func _update_perk_button(button: Button) -> void:
-	button.modulate = (
-		Color(0.62, 1.0, 0.55, 1.0)
-		if button.button_pressed
-		else Color(0.62, 0.66, 0.72, 0.88)
-	)
+func _update_sandbox_perk_buttons() -> void:
+	for row: Array in [[power_perk, "power", "POWER"],
+			[consistency_perk, "control", "CONSISTENCY"], [spin_perk, "spin", "SPIN"]]:
+		var button: Button = row[0]
+		var stacks: int = sandbox_stacks[row[1]]
+		button.text = "%s\n%+d stacks" % [row[2], stacks]
+		match signi(stacks):
+			1: button.modulate = Color(0.62, 1.0, 0.55)
+			-1: button.modulate = Color(1.0, 0.65, 0.55)
+			_: button.modulate = Color.WHITE
 
 
 func _set_perk_controls_disabled(disabled: bool) -> void:
@@ -773,22 +895,36 @@ func _on_aim_changed(value: float) -> void:
 			preview_timer.start()
 
 
+func _sandbox_clean_hit_text() -> String:
+	match mishit_debug_mode:
+		"random":
+			return "%.0f%%" % ((1.0 - RunState.BASE_MISHIT_CHANCE) * 100.0)
+		"clean":
+			return "100% (debug)"
+		_:
+			return "0% (forced mis-hit)"
+
+
+func _sandbox_modifiers() -> Dictionary:
+	return {
+		"speed_multiplier": maxf(0.1, 1.0 + RunState.POWER_SPEED_PER_POINT * sandbox_stacks["power"]),
+		"dispersion_multiplier": RunState.control_spread_multiplier(sandbox_stacks["control"]),
+		"spin_multiplier": maxf(0.1, 1.0 + RunState.SPIN_MULTIPLIER_PER_POINT * sandbox_stacks["spin"]),
+	}
+
+
 func _physics_settings() -> Dictionary:
 	var mishit_chance := (
 		RunState.mishit_chance
 		if RunState.is_campaign()
-		else (BASE_MISHIT_CHANCE if mishit_debug_mode == "random" else 0.0)
+		else (RunState.BASE_MISHIT_CHANCE if mishit_debug_mode == "random" else 0.0)
 	)
 	var forced_mishit := (
 		"" if mishit_debug_mode in ["random", "clean"] else mishit_debug_mode
 	)
 	var resolved_modifiers := RunState.resolved_modifiers()
 	if not RunState.is_campaign():
-		resolved_modifiers = {
-			"speed_multiplier": 1.1 if power_perk.button_pressed else 1.0,
-			"dispersion_multiplier": 0.8 if consistency_perk.button_pressed else 1.0,
-			"spin_multiplier": 1.5 if spin_perk.button_pressed else 1.0,
-		}
+		resolved_modifiers = _sandbox_modifiers()
 	return {
 		"course_id": current_course_id,
 		"aim_deg": snappedf(aim_deg, 0.25),
@@ -902,9 +1038,9 @@ func _apply_fog_grid(grid: Dictionary) -> void:
 
 
 func _request_live_shot() -> void:
+	if character_panel.visible:
+		return
 	_stop_flyover(false)
-	perks_panel.visible = false
-	perks_menu_button.text = "PERKS  ▸"
 	_set_fog_playback_mode(true)
 	shoot_button.disabled = true
 	tactical_view_button.disabled = true
@@ -1143,8 +1279,21 @@ func _finish_shot() -> void:
 			RunState.hole_scores.append(completed_score)
 			RunState.total_score += completed_score
 			_refresh_scorecard()
-			$Overlay/Hint.text = "Hole complete - choose an upgrade"
-			_show_upgrade_draft()
+			if RunState.current_hole == round_course_ids.size():
+				reset_hole_button.disabled = true
+				$Overlay/Hint.text = "Campaign complete"
+				if not scorecard_panel.visible:
+					_toggle_scorecard()
+			elif RunState.current_hole == course_ids.size():
+				at_the_turn = true
+				reset_hole_button.disabled = true
+				character_panel.hide()
+				_refresh_scorecard()
+				scorecard_panel.show()
+				$Overlay/Hint.text = "Front nine complete"
+			else:
+				$Overlay/Hint.text = "Hole complete - choose an upgrade"
+				_show_upgrade_draft()
 		else:
 			$Overlay/Hint.text = "Hole complete - press RESET HOLE to play again"
 		return
@@ -1197,13 +1346,15 @@ func _prepare_next_shot(message: String) -> void:
 
 
 func _update_score_label() -> void:
-	var prefix := "Hole %d (Test Hole)   " % RunState.current_hole if RunState.is_campaign() else ""
+	var prefix := "Hole %d/%d   " % [RunState.current_hole, round_course_ids.size()] if RunState.is_campaign() else ""
 	stroke_label.text = prefix + "Shots: %d   Penalties: %d   Score: %d" % [
 		stroke_count, penalty_count, stroke_count + penalty_count
 	]
 
 
 func _on_reset_hole_pressed() -> void:
+	if RunState.is_campaign() and hole_complete and reset_hole_button.disabled:
+		return
 	shot_playing = false
 	telemetry_label.visible = false
 	latest_shot_request_id = -1
@@ -1213,7 +1364,7 @@ func _on_reset_hole_pressed() -> void:
 	stroke_count = 0
 	penalty_count = 0
 	_update_score_label()
-	var tee_xy: Vector2 = COURSE_CONFIGS[current_course_id]["tee_xy_m"]
+	var tee_xy: Vector2 = course_configs[current_course_id]["tee_xy_m"]
 	current_ball_xy_m = tee_xy
 	current_ball_height_m = 0.0
 	aim_deg = 0.0
@@ -1242,7 +1393,11 @@ func _on_reset_hole_pressed() -> void:
 	$Overlay/Hint.text = "New hole — choose a club and aim"
 
 
-func _on_course_button_pressed(course_id: String) -> void:
+func _on_course_selected(index: int) -> void:
+	_switch_course(course_ids[index])
+
+
+func _switch_course(course_id: String) -> void:
 	if course_id == current_course_id:
 		_on_reset_hole_pressed()
 		return
@@ -1251,7 +1406,7 @@ func _on_course_button_pressed(course_id: String) -> void:
 	# Windows. Both terrains are preloaded, but only the selected one is attached
 	# to the scene tree, preventing both overlap and unsafe native mutation.
 	remove_child(course_terrain)
-	course_terrain = test_hole_terrain if course_id == "test_hole" else water_carry_terrain
+	course_terrain = course_terrains[course_id]
 	add_child(course_terrain)
 	preview_cache.clear()
 	preview_request_keys.clear()
@@ -1529,7 +1684,7 @@ func _stop_flyover(return_to_tactical: bool) -> void:
 
 
 func _update_minimap_camera() -> void:
-	var config: Dictionary = COURSE_CONFIGS[current_course_id]
+	var config: Dictionary = course_configs[current_course_id]
 	var bounds: Rect2 = config["bounds"]
 	var physics_center := bounds.get_center()
 	var target := Vector3(-physics_center.y, 0.0, -physics_center.x)
@@ -1576,7 +1731,6 @@ func _input(event: InputEvent) -> void:
 		event is InputEventKey
 		and event.pressed
 		and not event.echo
-		and RunState.is_campaign()
 		and (event.keycode == KEY_C or event.keycode == KEY_I)
 	):
 		_toggle_character_screen()
@@ -1659,6 +1813,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if character_panel.visible:
+		return
 	if shot_playing or flyover_active or not aim_line.visible:
 		orbit_dragging = false
 		pan_dragging = false
@@ -1845,7 +2001,7 @@ func _build_terrain_grid_mesh() -> void:
 	if course_terrain.data == null:
 		return
 	terrain_grid_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	var bounds: Rect2 = COURSE_CONFIGS[current_course_id]["bounds"]
+	var bounds: Rect2 = course_configs[current_course_id]["bounds"]
 	var physics_x_min := bounds.position.x
 	var physics_x_max := bounds.end.x
 	var physics_y_min := bounds.position.y
@@ -2422,7 +2578,7 @@ func _place_ball_from_screen(screen_position: Vector2) -> void:
 		$Overlay/Hint.text = "No terrain under cursor — try a steeper view"
 		return
 	var world_position: Vector3 = world_position_variant as Vector3
-	var bounds: Rect2 = COURSE_CONFIGS[current_course_id]["bounds"]
+	var bounds: Rect2 = course_configs[current_course_id]["bounds"]
 	var physics_xy := Vector2(-world_position.z, -world_position.x)
 	if not bounds.has_point(physics_xy):
 		$Overlay/Hint.text = "That point is outside the playable course"

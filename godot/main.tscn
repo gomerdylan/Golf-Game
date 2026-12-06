@@ -99,18 +99,6 @@ show_colormap = true
 top_level = true
 metadata/_edit_lock_ = true
 
-[node name="WaterCarryTerrain" type="Terrain3D" parent="."]
-data_directory = "res://terrain_data/water_carry"
-material = SubResource("TerrainMaterial_main")
-assets = SubResource("Terrain3DAssets_h2yge")
-vertex_spacing = 0.5
-displacement_sharpness = 0.5
-free_editor_textures = false
-show_checkered = true
-show_colormap = true
-top_level = true
-metadata/_edit_lock_ = true
-
 [node name="TerrainGrid" type="MeshInstance3D" parent="." unique_id=151676994]
 
 [node name="ProbabilityFog" type="MeshInstance3D" parent="." unique_id=821006612]
@@ -228,7 +216,7 @@ theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/font_size = 16
-text = "Mis-hit chance: 10%"
+text = "Mis-hit chance: 25%"
 
 [node name="MishitAnnouncement" type="Label" parent="Overlay"]
 visible = false
@@ -351,25 +339,15 @@ offset_bottom = 59.0
 grow_horizontal = 0
 text = "RESET HOLE"
 
-[node name="TestHoleButton" type="Button" parent="Overlay"]
+[node name="CourseSelector" type="OptionButton" parent="Overlay"]
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -315.0
 offset_top = 98.0
-offset_right = -185.0
-offset_bottom = 133.0
-grow_horizontal = 0
-text = "TEST HOLE"
-
-[node name="WaterCarryButton" type="Button" parent="Overlay"]
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -176.0
 offset_top = 98.0
 offset_right = -26.0
 offset_bottom = 133.0
 grow_horizontal = 0
-text = "WATER CARRY"
 
 [node name="PlaceBallButton" type="Button" parent="Overlay"]
 anchor_left = 1.0
@@ -430,13 +408,6 @@ theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/font_size = 20
 text = "Shots: 0   Penalties: 0   Score: 0"
 
-[node name="PerksMenuButton" type="Button" parent="Overlay" unique_id=1307174412]
-offset_left = 30.0
-offset_top = 96.0
-offset_right = 178.0
-offset_bottom = 132.0
-text = "PERKS  ▸"
-
 [node name="PerksPanel" type="Panel" parent="Overlay" unique_id=682683756]
 visible = false
 offset_left = 30.0
@@ -470,10 +441,11 @@ offset_left = 136.0
 offset_top = 38.0
 offset_right = 248.0
 offset_bottom = 134.0
-tooltip_text = "Consistency: reduces every launch-condition standard deviation by 20%."
+tooltip_text = "Click to add a Consistency stack. Each stack multiplies launch spread by 0.8. Click after five stacks to reset."
 toggle_mode = true
 text = "CONSISTENCY
-+20%"
+0 stacks
+100% spread"
 
 [node name="SpinPerk" type="Button" parent="Overlay/PerksPanel"]
 layout_mode = 0
@@ -481,10 +453,10 @@ offset_left = 260.0
 offset_top = 38.0
 offset_right = 372.0
 offset_bottom = 134.0
-tooltip_text = "Spin: increases launch spin magnitude by 50%."
+tooltip_text = "Spin: increases launch spin magnitude by 20%."
 toggle_mode = true
 text = "SPIN
-+50%"
++20%"
 
 [node name="MishitDebugButton" type="Button" parent="Overlay"]
 offset_left = 190.0

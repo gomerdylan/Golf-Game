@@ -1,0 +1,114 @@
+{
+  "name": "hilltop_green",
+  "bounds": {
+    "x_min": 0.0,
+    "x_max": 580,
+    "y_min": -100,
+    "y_max": 100
+  },
+  "terrain": {
+    "rise_per_m": 0.008,
+    "hill_amplitude_m": 5.0,
+    "hill_x_period_m": 235.0,
+    "hill_y_period_m": 210.0,
+    "ridge_flat_half_width_m": 0.0,
+    "ridge_shoulder_width_m": 12.0
+  },
+  "tee_xy_m": [
+    5.0,
+    0.0
+  ],
+  "cup_xy_m": [
+    530,
+    0
+  ],
+  "fairways": [
+    {
+      "centerline_xy_m": [
+        [
+          12,
+          0
+        ],
+        [
+          250,
+          9
+        ],
+        [
+          465,
+          5
+        ]
+      ],
+      "half_width_m": 21,
+      "x_start_m": 12,
+      "x_end_m": 465
+    },
+    {
+      "centerline_xy_m": [
+        [
+          450,
+          5
+        ],
+        [
+          517,
+          0
+        ]
+      ],
+      "half_width_m": 12,
+      "x_start_m": 450,
+      "x_end_m": 517
+    }
+  ],
+  "greens": [
+    {
+      "center_xy_m": [
+        530,
+        0
+      ],
+      "radii_xy_m": [
+        17,
+        12
+      ],
+      "transition_width_m": 8.0,
+      "grade_x": 0.02,
+      "ridge_height_m": 0.25,
+      "ridge_width_m": 3.0
+    }
+  ],
+  "ellipses": [
+    {
+      "surface": "bunker",
+      "center_xy_m": [
+        508,
+        -21
+      ],
+      "radii_xy_m": [
+        17,
+        10
+      ]
+    },
+    {
+      "surface": "bunker",
+      "center_xy_m": [
+        512,
+        23
+      ],
+      "radii_xy_m": [
+        15,
+        10
+      ]
+    }
+  ],
+  "rectangles": [
+    {
+      "surface": "tee",
+      "x_range_m": [
+        0,
+        12
+      ],
+      "y_range_m": [
+        -6,
+        6
+      ]
+    }
+  ]
+}

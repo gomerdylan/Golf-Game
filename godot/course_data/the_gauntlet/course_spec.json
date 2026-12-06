@@ -1,0 +1,211 @@
+{
+  "name": "the_gauntlet",
+  "bounds": {
+    "x_min": 0.0,
+    "x_max": 805,
+    "y_min": -125,
+    "y_max": 125
+  },
+  "terrain": {
+    "rise_per_m": 0.005,
+    "hill_amplitude_m": 4.5,
+    "hill_x_period_m": 285.0,
+    "hill_y_period_m": 190.0,
+    "ridge_flat_half_width_m": 0.0,
+    "ridge_shoulder_width_m": 12.0
+  },
+  "tee_xy_m": [
+    5.0,
+    0.0
+  ],
+  "cup_xy_m": [
+    755,
+    -52
+  ],
+  "fairways": [
+    {
+      "centerline_xy_m": [
+        [
+          12,
+          0
+        ],
+        [
+          205,
+          8
+        ]
+      ],
+      "half_width_m": 23,
+      "x_start_m": 12,
+      "x_end_m": 205
+    },
+    {
+      "centerline_xy_m": [
+        [
+          190,
+          8
+        ],
+        [
+          282,
+          69
+        ],
+        [
+          432,
+          74
+        ],
+        [
+          540,
+          46
+        ]
+      ],
+      "half_width_m": 17,
+      "x_start_m": 190,
+      "x_end_m": 540
+    },
+    {
+      "centerline_xy_m": [
+        [
+          527,
+          46
+        ],
+        [
+          600,
+          15
+        ],
+        [
+          657,
+          -28
+        ]
+      ],
+      "half_width_m": 14,
+      "x_start_m": 527,
+      "x_end_m": 657
+    },
+    {
+      "centerline_xy_m": [
+        [
+          641,
+          -23
+        ],
+        [
+          696,
+          -48
+        ],
+        [
+          740,
+          -52
+        ]
+      ],
+      "half_width_m": 11,
+      "x_start_m": 641,
+      "x_end_m": 740
+    }
+  ],
+  "greens": [
+    {
+      "center_xy_m": [
+        755,
+        -52
+      ],
+      "radii_xy_m": [
+        16,
+        11
+      ],
+      "transition_width_m": 8.0,
+      "grade_x": 0.02,
+      "ridge_height_m": 0.25,
+      "ridge_width_m": 3.0
+    }
+  ],
+  "ellipses": [
+    {
+      "surface": "water",
+      "center_xy_m": [
+        350,
+        12
+      ],
+      "radii_xy_m": [
+        105,
+        43
+      ]
+    },
+    {
+      "surface": "water",
+      "center_xy_m": [
+        569,
+        -31
+      ],
+      "radii_xy_m": [
+        47,
+        31
+      ]
+    },
+    {
+      "surface": "bunker",
+      "center_xy_m": [
+        290,
+        100
+      ],
+      "radii_xy_m": [
+        23,
+        11
+      ]
+    },
+    {
+      "surface": "bunker",
+      "center_xy_m": [
+        480,
+        53
+      ],
+      "radii_xy_m": [
+        17,
+        9
+      ]
+    },
+    {
+      "surface": "bunker",
+      "center_xy_m": [
+        681,
+        -12
+      ],
+      "radii_xy_m": [
+        22,
+        12
+      ]
+    },
+    {
+      "surface": "bunker",
+      "center_xy_m": [
+        729,
+        -72
+      ],
+      "radii_xy_m": [
+        20,
+        11
+      ]
+    },
+    {
+      "surface": "bunker",
+      "center_xy_m": [
+        748,
+        -32
+      ],
+      "radii_xy_m": [
+        13,
+        8
+      ]
+    }
+  ],
+  "rectangles": [
+    {
+      "surface": "tee",
+      "x_range_m": [
+        0,
+        12
+      ],
+      "y_range_m": [
+        -6,
+        6
+      ]
+    }
+  ]
+}

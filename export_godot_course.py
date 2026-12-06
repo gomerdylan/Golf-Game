@@ -21,7 +21,7 @@ from golf_sim import (
     compile_course,
     simulate,
 )
-from course_spec import CourseSpec, test_hole_spec, water_carry_hole_spec
+from course_spec import CourseSpec, campaign_course_specs, test_hole_spec
 
 
 OUTPUT_ROOT = Path(__file__).parent / "godot" / "course_data"
@@ -76,7 +76,8 @@ def _aim_preview(course, start_xy, aim_deg, standard_normals):
     }
 
 
-def export_course(spec: CourseSpec, output_dir: Path, spacing_m: float = 0.5) -> Path:
+def export_course(spec: CourseSpec, output_dir: Path, spacing_m: float = 0.5,
+                  *, legacy_previews: bool = True) -> Path:
     course = compile_course(spec, spacing_m)
     output_dir.mkdir(parents=True, exist_ok=True)
     spec.to_json(output_dir / "course_spec.json")
@@ -108,6 +109,9 @@ def export_course(spec: CourseSpec, output_dir: Path, spacing_m: float = 0.5) ->
     (output_dir / "course.json").write_text(
         json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
     )
+
+    if not legacy_previews:
+        return output_dir
 
     # One nominal stock-driver shot gives the frontend a deterministic first
     # animation. Zeros select the mean launch conditions, without random miss.
@@ -232,6 +236,12 @@ def export_test_hole(output_dir: Path = OUTPUT_DIR, spacing_m: float = 0.5) -> P
 
 
 if __name__ == "__main__":
-    for course_spec in (test_hole_spec(), water_carry_hole_spec()):
-        destination = export_course(course_spec, OUTPUT_ROOT / course_spec.name)
+    specs = campaign_course_specs()
+    for course_spec in specs:
+        destination = export_course(
+            course_spec, OUTPUT_ROOT / course_spec.name, legacy_previews=False
+        )
         print(f"Exported {course_spec.name} (meters) to {destination}")
+    (OUTPUT_ROOT / "campaign.json").write_text(
+        json.dumps([spec.name for spec in specs], indent=2) + "\n", encoding="utf-8"
+    )

@@ -43,7 +43,7 @@ spacing rather than recreate any geometry.
 
 ### 3. Register the worker terrain
 
-Add the identifier and constructor to `COURSES` in `physics_worker.py`. Godot
+Add the spec to `campaign_course_specs()` in the intended play order. Godot
 sends `course_id` with every preview and actual-shot request. `_settings()`
 selects the corresponding terrain before sampling the lie or simulating.
 
@@ -53,9 +53,8 @@ and club settings.
 
 ### 4. Register the exporter and builder
 
-Add the spec to the loop in `export_godot_course.py`, and add its identifier to
-`COURSE_IDS` in `godot/tools/build_test_hole.gd`. Despite its historical name,
-the builder processes every registered course.
+The exporter writes the ordered `campaign.json` manifest and the course grids.
+The Godot builder reads that manifest and processes every listed course.
 
 Close Godot before rebuilding. On Windows, an open editor can lock Terrain3D's
 native DLL or temporary hot-reload copy and cause misleading copy/load errors.
@@ -78,12 +77,8 @@ generates live previews and shots.
 
 ### 5. Register Godot gameplay state
 
-Add an entry to `COURSE_CONFIGS` in `godot/main.gd`. It currently contains the
-display name, tee, physics bounds, and displayed length. Bounds drive the
-draped 20-yard contour grid, so stale bounds leave part of a hole ungridded.
-
-Add the Terrain3D node to `godot/main.tscn` with its own `data_directory`, then
-add/connect its selection button. `_physics_settings()` must keep sending
+Godot reads tee, cup, and bounds from the exported metadata. The Sandbox
+dropdown uses the campaign manifest. `_physics_settings()` sends
 `current_course_id`.
 
 Switching holes resets score and ball position, clears preview caches, rebuilds
@@ -100,18 +95,14 @@ approaches established important constraints:
 - Assigning `Terrain3D.data_directory` at runtime crashed the native Windows
   extension with `CrashHandlerException`/signal 8.
 
-The current solution preloads separate Terrain3D nodes but keeps only the
-selected one in the scene tree. The initially inactive Water Carry node is
-removed in `Main._enter_tree()`, before its own enter-tree initialization.
-Removing it in `_ready()` is too late: its native renderer has already been
-created and can remain visible.
+Godot prepares the extra Terrain3D nodes off-tree, setting each data directory
+before its first attachment. Only the selected terrain enters the tree.
 
 When switching, `main.gd` detaches the active Terrain3D and attaches the
 already-configured target. It never mutates `data_directory`. Preserve this
 lifecycle unless a future Terrain3D upgrade is explicitly tested.
 
-For more holes, generalize the current two references into a dictionary of
-detached Terrain3D nodes while preserving this invariant:
+The terrain dictionary preserves this invariant:
 
 > Only the selected course's Terrain3D node may enter the scene tree.
 
@@ -129,7 +120,7 @@ Then fully restart Godot and exercise this F6 sequence:
 2. Switch to the new hole; terrain, grid, label, and fog must change together.
 3. Take a shot and confirm collision/lie results match visible surfaces.
 4. Switch back and confirm both Test Hole terrain and fog return.
-5. Press the active hole button and confirm it resets the hole.
+5. Press **Reset Hole** and confirm it returns the ball to the active tee.
 6. Exit and confirm no `physics_worker.py` process remains.
 
 Fog is a useful diagnostic: correct fog over the wrong terrain usually means
@@ -137,6 +128,10 @@ Godot and Python disagree about `course_id`, or two Terrain3D renderers became
 active simultaneously.
 
 ## Current direction
+
+Use Split Fairway as a model for route choices. Give the starting bag a
+forgiving route with reachable safe lies, and give upgraded builds a shorter
+route that asks for more carry, tighter dispersion, or deliberate shot shape.
 
 CourseSpec is code-authored, not yet a visual editor. A future Godot editor tool
 or procedural generator should produce CourseSpec-compatible data while physics

@@ -64,7 +64,7 @@ layout_mode = 2
 custom_minimum_size = Vector2(0, 62)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
-text = "START 9-HOLE RUN"
+text = "START 18-HOLE RUN"
 
 [node name="SandboxButton" type="Button" parent="Center/Panel/Layout"]
 custom_minimum_size = Vector2(0, 54)

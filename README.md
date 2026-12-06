@@ -98,32 +98,32 @@ Launch the editor with:
 ```
 
 Press **F5** to run the configured project. The main menu offers a restricted
-**9-Hole Run** foundation and the unrestricted **Physics Sandbox**. Open
+**18-Hole Run** and the unrestricted **Physics Sandbox**. Open
 `main.tscn` and press **F6** to run that scene directly in Sandbox mode, which
 preserves the fast physics-development workflow used throughout this project.
 
-Campaign mode currently establishes the persistent player-state foundation; it
-does not yet advance through nine holes or award upgrades. A new run begins
-with a 7-iron, Chip from 0-40%, Stock at 100%, and three baseline stats:
+A new campaign begins with a 5-iron, Chip from 0-40%, Stock at 100%, and these
+baseline stats:
 
 - **Power 10**, resolving to normal launch speed;
 - **Control 10**, resolving to normal launch dispersion;
 - **Spin 10**, resolving to normal launch spin.
-- **Mis-hit chance 10%**, used for the independent actual-shot failure roll.
+- **Clean Hit Chance 75%**, the complement of the actual-shot mis-hit roll.
 
 Press **C** or **I**, or click **CHARACTER**, to view stats, their resolved
 physics effects, unlocked clubs and shots, and the collected-upgrade inventory.
 The campaign hides course switching, ball placement, debug perks, and forced
-mis-hit controls. Sandbox retains all of them.
+mis-hit controls. In Sandbox, the course dropdown opens any of the nine holes.
 
-For the current campaign vertical slice, reaching the green presents three
-upgrade cards. Choose one to add it permanently to the run and restart the Test
-Hole. The pool contains stackable +1 Power, +1 Control, and +1 Spin upgrades;
-stackable -1 percentage-point Mis-hit Chance; the four missing clubs; and the
+The round plays the same nine courses twice. After Hole 9, the front-nine
+scorecard offers **Continue**. Each hole before Hole 18 awards an upgrade,
+including Hole 9 after you continue. Hole 18 opens the full scorecard.
+The pool contains stackable launch speed, spread, and spin upgrades;
+stackable Mis-hit Chance reductions with diminishing returns; the four missing clubs; and the
 Smooth and Full Power shot unlocks. See
 [Campaign Upgrades](docs/UPGRADES.md) for the catalog and ownership boundary.
-Each completed Test Hole advances the displayed campaign hole number and is
-recorded on the persistent **SCORECARD**, opened with its HUD button or **P**.
+Completed holes are recorded on the **SCORECARD**, opened with its HUD button
+or **P**.
 During actual-shot playback, a live ticker displays the precalculated ball
 speed in mph and spin magnitude in rpm.
 
@@ -135,14 +135,14 @@ In the running game:
 - use the **shot-power rail** to choose a Chip from 1–40%, Smooth at 80%, Stock
   at 100%, or Full Power at 120%; 0% means no shot, and the 50% marker remains
   locked upgrade space;
-- the HUD displays the initial 10% mis-hit chance; actual shots roll this
+- the HUD displays the mis-hit chance; actual shots roll this
   separately from the normal launch distribution and announce the selected
   club-specific failure, while the current preview intentionally excludes
   mis-hits;
 - open **MIS-HIT DEBUG** to radio-select the normal roll, a guaranteed clean
   shot, or any failure mode valid for the selected club;
-- open **PERKS** to toggle the prototype **Power +10%**,
-  **Consistency +20%**, and **Spin +50%** perk squares; active perks light up
+- open **Character** in Sandbox and left-click **Power**, **Consistency**, or
+  **Spin** to add a stack. Right-click to remove one, down to −5 stacks. The controls
   and immediately regenerate the preview;
 - middle-drag to pan and left-drag to orbit; use the wheel to adjust shot power
   across unlocked values, **Shift+wheel** to zoom toward the world position
@@ -170,9 +170,10 @@ During an actual shot the
 ball and trail are phase-colored: cyan is flight, yellow is skid, green is
 clean roll, and gray is stopped.
 
-The collapsible **PERKS** panel is a growing physics sandbox. Its current
-toggles are Power +10% initial speed, Consistency -20% across all launch
-standard deviations, and Spin +50% launch spin magnitude. Toggle changes are
+The Sandbox **Character** screen displays live stats and includes perk controls. Its
+effects per stack are 10 percentage points of base launch speed for Power,
+a 0.8 multiplier on launch spread for Consistency, and 20 percentage points
+of base launch spin for Spin. Perk changes are
 included in preview cache keys and apply identically to the independent shot.
 
 Chip power is a gameplay action setting rather than an item modifier. The

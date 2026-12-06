@@ -2,16 +2,15 @@
 
 ## Current prototype loop
 
-Campaign mode currently repeats the fixed Test Hole to exercise the roguelike
-reward loop before nine-hole progression is implemented:
+Campaign mode plays the nine fixed courses twice:
 
 1. Play until the ball finishes on the green.
-2. Choose one of three eligible upgrades.
+2. On holes 1–17, choose one of three eligible upgrades.
 3. Apply it to persistent `RunState`.
-4. Restart the Test Hole with the new stats and unlocks.
+4. Start the next hole with the new stats and unlocks.
 
-The actual nine-hole course sequence and final results screen are later
-milestones. Sandbox completion remains unchanged and does not award upgrades.
+Hole 9 shows the front-nine scorecard before its draft. Hole 18 opens the
+final scorecard. Sandbox play awards no upgrades.
 
 ## Data model
 
@@ -34,10 +33,10 @@ physics settings in Godot before a preview or actual shot is requested.
 
 | Upgrade | Maximum copies | Effect |
 |---|---:|---|
-| +1 Power | 5 | +10% launch speed per point |
-| +1 Control | 5 | -10% launch dispersion per point |
-| +1 Spin | 5 | +20% launch spin per point |
-| -1% Mis-hit Chance | 5 | -1 percentage point per copy |
+| Power | 5 | Adds 10 percentage points of base launch speed |
+| Control | 5 | Multiplies current launch dispersion by 0.8 |
+| Spin | 5 | Adds 20 percentage points of base launch spin |
+| Lower Mis-hit Chance | 8 | Reduces by 5 percentage points above 20%, 2.5 from 10–20% inclusive, or 1 below 10% |
 | Pitching Wedge | 1 | Unlock club |
 | 5-iron | 1 | Unlock club |
 | 3-wood | 1 | Unlock club |

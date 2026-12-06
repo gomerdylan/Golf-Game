@@ -5,7 +5,7 @@ actual shot. They are deliberately distinct from ordinary launch dispersion:
 
 1. draw a normal intended launch from the selected club, rail action, lie, and
    perks;
-2. roll the flat `mishit_chance` (initially 10% in Godot);
+2. roll the flat `mishit_chance` (initially 25% in Godot);
 3. on failure, uniformly draw one entry from that club's mis-hit table;
 4. transform the intended launch speed, angle, spin, start direction, and/or
    spin axis before trajectory integration.
@@ -29,20 +29,20 @@ The initial launch transformations are:
 
 | Club | Mis-hit | Weight | Speed | Launch | Spin | Start | Spin axis |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Driver | Sliced | 25% | 0.94× | unchanged | 1.30× | −4° | +28° |
+| Driver | Sliced | 25% | 0.94× | unchanged | 1.30× | +4° extra σ | +28° |
 | Driver | Hooked | 25% | 0.95× | unchanged | 1.20× | +4° | −28° |
-| Driver | Topped | 25% | 0.62× | 0.08× | 0.20× | unchanged | unchanged |
+| Driver | Topped | 25% | 0.42× | −12° (downward) | 0.55× | unchanged | +180° (topspin) |
 | Driver | Popped Up | 25% | 0.55× | 1.65× + 8° | 1.35× | unchanged | unchanged |
-| 3-wood | Sliced | 25% | 0.94× | unchanged | 1.30× | −4° | +26° |
+| 3-wood | Sliced | 25% | 0.94× | unchanged | 1.30× | +4° extra σ | +26° |
 | 3-wood | Hooked | 25% | 0.95× | unchanged | 1.20× | +4° | −26° |
 | 3-wood | Topped | 25% | 0.62× | 0.10× | 0.20× | unchanged | unchanged |
 | 3-wood | Chunked | 25% | 0.48× | 0.85× | 0.55× | unchanged | unchanged |
-| 5-iron | Sliced | 20% | 0.95× | unchanged | 1.25× | −3° | +22° |
+| 5-iron | Sliced | 20% | 0.95× | unchanged | 1.25× | +3° extra σ | +22° |
 | 5-iron | Hooked | 20% | 0.96× | unchanged | 1.15× | +3° | −22° |
 | 5-iron | Chunked | 20% | 0.48× | 0.85× | 0.55× | unchanged | unchanged |
 | 5-iron | Thinned | 20% | 0.90× | 0.28× | 0.40× | unchanged | unchanged |
 | 5-iron | Shanked | 20% | 0.72× | 0.75× | 0.65× | +24° | +5° |
-| 7-iron | Sliced | 20% | 0.95× | unchanged | 1.25× | −3° | +21° |
+| 7-iron | Sliced | 20% | 0.95× | unchanged | 1.25× | +3° extra σ | +21° |
 | 7-iron | Hooked | 20% | 0.96× | unchanged | 1.15× | +3° | −21° |
 | 7-iron | Chunked | 20% | 0.45× | 0.85× | 0.50× | unchanged | unchanged |
 | 7-iron | Thinned | 20% | 0.92× | 0.24× | 0.35× | unchanged | unchanged |
@@ -55,6 +55,10 @@ The initial launch transformations are:
 These operations apply to the already-sampled intended launch. For example,
 `0.16×` launch on a bladed wedge means 16% of that particular shot's sampled
 launch angle, not 16% of a hard-coded club constant.
+
+For slices, extra σ is the standard deviation of an independent, zero-mean
+Gaussian offset added to the shot's sampled horizontal launch direction.
+Other Start entries are fixed offsets.
 
 The terms follow ordinary right-handed golf usage:
 
@@ -92,6 +96,6 @@ Godot displays `Mis-hit: Sliced!` when the response arrives. No announcement is
 shown for a normally executed shot.
 
 The collapsible **MIS-HIT DEBUG** panel uses a mutually exclusive radio group.
-It offers the normal 10% roll, a guaranteed clean shot, or every failure mode
+It offers the normal 25% roll, a guaranteed clean shot, or every failure mode
 valid for the selected club. A forced selection sends `forced_mishit` and is
 applied only to the actual shot; changing it does not alter the normal preview.

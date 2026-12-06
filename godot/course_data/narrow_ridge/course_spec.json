@@ -1,0 +1,125 @@
+{
+  "name": "narrow_ridge",
+  "bounds": {
+    "x_min": 0.0,
+    "x_max": 620,
+    "y_min": -110,
+    "y_max": 110
+  },
+  "terrain": {
+    "rise_per_m": 0.004,
+    "hill_amplitude_m": 4.5,
+    "hill_x_period_m": 1350.0,
+    "hill_y_period_m": 100.0,
+    "ridge_flat_half_width_m": 12.0,
+    "ridge_shoulder_width_m": 12.0
+  },
+  "tee_xy_m": [
+    5.0,
+    0.0
+  ],
+  "cup_xy_m": [
+    578,
+    0
+  ],
+  "fairways": [
+    {
+      "centerline_xy_m": [
+        [
+          12,
+          0
+        ],
+        [
+          200,
+          0
+        ],
+        [
+          260,
+          0
+        ]
+      ],
+      "half_width_m": 22,
+      "x_start_m": 12,
+      "x_end_m": 260
+    },
+    {
+      "centerline_xy_m": [
+        [
+          250,
+          0
+        ],
+        [
+          563,
+          0
+        ]
+      ],
+      "half_width_m": 12,
+      "x_start_m": 250,
+      "x_end_m": 563
+    }
+  ],
+  "greens": [
+    {
+      "center_xy_m": [
+        578,
+        0
+      ],
+      "radii_xy_m": [
+        16,
+        12
+      ],
+      "transition_width_m": 8.0,
+      "grade_x": 0.02,
+      "ridge_height_m": 0.25,
+      "ridge_width_m": 3.0
+    }
+  ],
+  "ellipses": [
+    {
+      "surface": "bunker",
+      "center_xy_m": [
+        318,
+        -23
+      ],
+      "radii_xy_m": [
+        29,
+        10
+      ]
+    },
+    {
+      "surface": "bunker",
+      "center_xy_m": [
+        420,
+        24
+      ],
+      "radii_xy_m": [
+        27,
+        10
+      ]
+    },
+    {
+      "surface": "bunker",
+      "center_xy_m": [
+        548,
+        -26
+      ],
+      "radii_xy_m": [
+        15,
+        10
+      ]
+    }
+  ],
+  "rectangles": [
+    {
+      "surface": "tee",
+      "x_range_m": [
+        0,
+        12
+      ],
+      "y_range_m": [
+        -6,
+        6
+      ]
+    }
+  ]
+}

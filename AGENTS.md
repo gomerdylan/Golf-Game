@@ -60,16 +60,17 @@ number, and run score. Running `main.tscn` directly with F6 intentionally uses
 RunState's Sandbox default. Do not turn F6 into a restricted campaign launch;
 it is the established physics-development workflow.
 
-Campaign currently starts at Power/Control/Spin 10, with only the 7-iron,
-Mis-hit Chance 10%, continuous Chip 0-40%, and Stock 100%. Debug panels, forced mis-hits, course
+Campaign currently starts at Power/Control/Spin 10, with only the 5-iron,
+Clean Hit Chance 75%, continuous Chip 0-40%, and Stock 100%. Debug panels, forced mis-hits, course
 switching, and ball placement remain Sandbox-only. The character screen is
-Campaign-only and opens with C or I. Player-facing stats must resolve through
+available in both modes and opens with C or I. Player-facing campaign stats must resolve through
 `RunState.resolved_modifiers()` before entering the existing settings payload;
 Python should continue receiving resolved physics parameters rather than UI,
 inventory, or upgrade-card concepts.
 
 Initial stat conversion is deliberately centralized and tunable: each Power
-point above 10 adds 10% launch speed, each Control point removes 10% dispersion,
+point above 10 adds 10% launch speed, each Control point multiplies current
+launch dispersion by 0.8,
 and each Spin point adds 20% launch spin. Future flat stat upgrades should
 change integer stats; future percentage effects should be represented as a
 separate modifier layer instead of silently changing these meanings.
@@ -78,9 +79,10 @@ Campaign upgrades are defined by `UpgradeDefinition` and owned/applied by
 `RunState`; read `docs/UPGRADES.md`. The gameplay scene may render a draft but
 must not directly mutate physics or duplicate eligibility rules. Stackable stat
 and mis-hit upgrades use `upgrade_counts`; one-time club and shot unlocks leave
-the eligible pool after acquisition. The present vertical slice repeats the
-Test Hole after every choice. Do not confuse that temporary loop with the
-planned nine-hole course progression.
+the eligible pool after acquisition. Campaign order comes from
+`campaign_course_specs()`, exported to `godot/course_data/campaign.json`.
+The campaign plays that order twice. Hole 9 opens the front-nine scorecard
+before its draft. Holes 1–17 award one upgrade and Hole 18 opens the final scorecard.
 
 Completed campaign-hole scores and the current test-loop hole number live in
 `RunState`, not the scene. The Scorecard overlay reads that state. Actual-shot
@@ -150,10 +152,10 @@ the Python integrator; playback colors flight cyan, skid yellow, clean roll
 green, and stopped gray. Preserve that one-to-one payload alignment when
 changing trajectory recording or worker serialization.
 
-The Godot **PERKS** panel is also the prototype physics sandbox. Current launch
+The Sandbox **Character** screen contains the debug perk controls. Current launch
 toggles map directly to `ShotModifiers`: Power uses `speed_multiplier=1.1`,
-Consistency uses `dispersion_multiplier=0.8`, and Spin uses
-`spin_multiplier=1.5`. Keep perk state inside `_physics_settings()` so preview
+Consistency uses the campaign's 0.8 spread multiplier per stack, and Spin uses
+`spin_multiplier=1.2`. Keep perk state inside `_physics_settings()` so preview
 cache identity, preview simulation, and independent shots remain consistent.
 
 Godot presents continuous **Chip** power at 0–40% plus discrete **Smooth**,

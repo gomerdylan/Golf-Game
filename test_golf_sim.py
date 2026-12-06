@@ -59,7 +59,7 @@ class CourseSpecTests(unittest.TestCase):
         course = make_test_hole(dx=0.5)
         # The old hard-mask overwrite produced meter-scale vertical walls at
         # the ellipse. A feathered feature should remain locally continuous.
-        local = course.H[720:841, 70:171]
+        local = course.H[720:841, 130:231]
         max_step = max(
             float(np.max(np.abs(np.diff(local, axis=0)))),
             float(np.max(np.abs(np.diff(local, axis=1)))),
@@ -224,14 +224,18 @@ class ShotModifierTests(unittest.TestCase):
             if modifier.key == "slice"
         )
         velocity, spin, transformed = apply_mishit_to_launch(
-            intended, 0.0, sliced
+            intended, 0.0, sliced, np.random.default_rng(12)
         )
 
         self.assertAlmostEqual(
             float(transformed["speed"][0]),
             0.94 * float(intended["speed"][0]),
         )
-        self.assertAlmostEqual(float(transformed["start"][0]), -4.0)
+        expected_offset = np.random.default_rng(12).normal(0.0, 4.0)
+        self.assertAlmostEqual(
+            float(transformed["start"][0] - intended["start"][0]),
+            expected_offset,
+        )
         self.assertAlmostEqual(float(transformed["axis"][0]), 28.0)
         self.assertTrue(np.all(np.isfinite(velocity)))
         self.assertTrue(np.all(np.isfinite(spin)))
@@ -456,7 +460,8 @@ class LandingDensityTests(unittest.TestCase):
         self.assertAlmostEqual(float(density.sum()), 2.0, places=10)
 
     def test_out_of_bounds_density_remains_outside_playable_course(self):
-        finish_position = np.array([[230.0, -75.0]])
+        course = make_test_hole()
+        finish_position = np.array([[230.0, course.y0 - 15.0]])
         result = Result(
             rest=finish_position,
             status=np.array([OUT_OF_BOUNDS]),
@@ -464,8 +469,6 @@ class LandingDensityTests(unittest.TestCase):
             first_land=finish_position.copy(),
             paths=[],
         )
-        course = make_test_hole()
-
         _, centers_y, density, _ = landing_density(course, result)
         peak_y = centers_y[np.unravel_index(np.argmax(density), density.shape)[1]]
         playable_y_min = course.y0
@@ -479,7 +482,7 @@ class OutOfBoundsTrajectoryTests(unittest.TestCase):
         course = make_test_hole()
         result = simulate(
             course,
-            v0=np.array([[0.0, 30.0, 15.0]]),
+            v0=np.array([[0.0, 36.0, 15.0]]),
             w0=np.zeros((1, 3)),
             start_xy=np.array([100.0, 0.0]),
             env=Environment(air_density=0.0),
@@ -520,8 +523,8 @@ class CourseResolutionTests(unittest.TestCase):
         self.assertGreater(fine.nx * fine.ny, coarse.nx * coarse.ny)
         self.assertAlmostEqual(fine.x0 + (fine.nx - 1) * fine.dx, 420.0)
         self.assertAlmostEqual(coarse.x0 + (coarse.nx - 1) * coarse.dx, 420.0)
-        self.assertAlmostEqual(fine.y0 + (fine.ny - 1) * fine.dx, 60.0)
-        self.assertAlmostEqual(coarse.y0 + (coarse.ny - 1) * coarse.dx, 60.0)
+        self.assertAlmostEqual(fine.y0 + (fine.ny - 1) * fine.dx, 90.0)
+        self.assertAlmostEqual(coarse.y0 + (coarse.ny - 1) * coarse.dx, 90.0)
 
 
 class BounceModelTests(unittest.TestCase):

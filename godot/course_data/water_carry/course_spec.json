@@ -10,7 +10,9 @@
     "rise_per_m": 0.002,
     "hill_amplitude_m": 4.0,
     "hill_x_period_m": 160.0,
-    "hill_y_period_m": 110.0
+    "hill_y_period_m": 110.0,
+    "ridge_flat_half_width_m": 0.0,
+    "ridge_shoulder_width_m": 12.0
   },
   "tee_xy_m": [
     5.0,
